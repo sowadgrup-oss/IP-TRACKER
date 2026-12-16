@@ -1,0 +1,675 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pro IP, DNS, WHOIS & Live Map Console (v3 - Bug Fixed)</title>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        body {
+            background: radial-gradient(circle at top, #101a2e, #050811);
+            color: #f8fafc;
+            min-height: 100vh;
+            padding: 20px 14px;
+            display: flex;
+            justify-content: center;
+        }
+        .dashboard {
+            width: 100%;
+            max-width: 1060px;
+            background: rgba(15, 23, 42, 0.95);
+            border: 1px solid rgba(56, 189, 248, 0.25);
+            border-radius: 20px;
+            padding: 26px;
+            box-shadow: 0 25px 70px rgba(0, 0, 0, 0.75);
+        }
+        .legal-box {
+            background: rgba(245, 158, 11, 0.1);
+            border: 1px solid rgba(245, 158, 11, 0.4);
+            border-left: 5px solid #f59e0b;
+            padding: 13px 16px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            font-size: 13px;
+            color: #fde68a;
+            line-height: 1.55;
+        }
+        .legal-box strong {
+            color: #fbbf24;
+            display: block;
+            margin-bottom: 4px;
+        }
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 12px;
+            margin-bottom: 20px;
+            border-bottom: 1px solid rgba(255,255,255,0.08);
+            padding-bottom: 16px;
+        }
+        .header h1 { font-size: 23px; color: #38bdf8; }
+        .header p { font-size: 12.5px; color: #94a3b8; margin-top: 3px; }
+        .status-group { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+        .badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            padding: 6px 13px;
+            border-radius: 999px;
+            font-size: 12px;
+            font-weight: 600;
+            background: rgba(34, 197, 94, 0.12);
+            border: 1px solid rgba(34, 197, 94, 0.35);
+            color: #4ade80;
+        }
+        .badge-ping {
+            background: rgba(56, 189, 248, 0.12);
+            border-color: rgba(56, 189, 248, 0.35);
+            color: #38bdf8;
+        }
+        .dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: #4ade80;
+            animation: pulse 1.4s infinite;
+        }
+        @keyframes pulse {
+            0%, 100% { opacity: 1; transform: scale(1); }
+            50% { opacity: 0.4; transform: scale(1.3); }
+        }
+        .toolbar {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            margin-bottom: 20px;
+        }
+        .toolbar input {
+            flex: 1;
+            min-width: 240px;
+            background: #080d19;
+            border: 1px solid #334155;
+            color: #fff;
+            padding: 12px 15px;
+            border-radius: 10px;
+            font-size: 14px;
+            outline: none;
+        }
+        .toolbar input:focus { border-color: #38bdf8; }
+        .btn {
+            background: #38bdf8;
+            color: #050811;
+            border: none;
+            padding: 11px 16px;
+            border-radius: 10px;
+            font-weight: 700;
+            font-size: 13px;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+        .btn:hover { background: #0284c7; color: #fff; }
+        .btn-dark { background: #1e293b; color: #e2e8f0; border: 1px solid #334155; }
+        .btn-dark:hover { background: #334155; }
+        .btn-gps { background: #22c55e; color: #052e16; }
+        .btn-gps:hover { background: #16a34a; color: #fff; }
+        .hero {
+            background: linear-gradient(145deg, #080d19, #0f172a);
+            border: 1px solid #1e293b;
+            border-radius: 16px;
+            padding: 22px;
+            text-align: center;
+            margin-bottom: 20px;
+        }
+        .hero-sub { font-size: 12px; text-transform: uppercase; letter-spacing: 1px; color: #94a3b8; }
+        .hero-ip { font-size: 32px; font-weight: 800; color: #4ade80; margin: 8px 0 12px; word-break: break-all; }
+        .pills { display: flex; justify-content: center; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; }
+        .pill { background: #1e293b; padding: 5px 11px; border-radius: 6px; font-size: 12px; color: #cbd5e1; }
+        .pill.warn { background: rgba(239, 68, 68, 0.18); color: #fca5a5; border: 1px solid rgba(239, 68, 68, 0.35); }
+        .pill.safe { background: rgba(34, 197, 94, 0.15); color: #86efac; border: 1px solid rgba(34, 197, 94, 0.3); }
+        .sec-title {
+            font-size: 13px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: #38bdf8;
+            margin: 20px 0 10px;
+            border-bottom: 1px solid rgba(148, 163, 184, 0.15);
+            padding-bottom: 6px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 12px;
+        }
+        .card {
+            background: rgba(8, 13, 25, 0.85);
+            border: 1px solid rgba(148, 163, 184, 0.12);
+            border-radius: 10px;
+            padding: 13px 15px;
+        }
+        .card span { display: block; font-size: 11px; color: #94a3b8; margin-bottom: 4px; }
+        .card strong { font-size: 14px; color: #f8fafc; word-break: break-word; }
+        #map {
+            height: 330px;
+            width: 100%;
+            border-radius: 12px;
+            border: 1px solid #334155;
+            margin-top: 10px;
+            z-index: 1;
+        }
+        .log-box {
+            background: #080d19;
+            border: 1px solid #1e293b;
+            border-radius: 10px;
+            padding: 12px 15px;
+            font-size: 13px;
+            max-height: 180px;
+            overflow-y: auto;
+        }
+        .log-row {
+            display: flex;
+            justify-content: space-between;
+            gap: 10px;
+            padding: 7px 0;
+            border-bottom: 1px solid rgba(255,255,255,0.06);
+            color: #cbd5e1;
+        }
+        .log-row:last-child { border-bottom: none; }
+        .loader { text-align: center; padding: 28px; color: #38bdf8; font-size: 15px; }
+        .error-box { color: #fca5a5; }
+        .toast {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            background: #38bdf8;
+            color: #050811;
+            padding: 11px 18px;
+            border-radius: 8px;
+            font-weight: 700;
+            font-size: 13px;
+            display: none;
+            z-index: 9999;
+        }
+    </style>
+</head>
+<body>
+
+<div class="dashboard">
+    <div class="legal-box">
+        <strong>⚖️ আইনি ও নৈতিক ব্যবহারের সতর্কবার্তা (Ethical & Legal Notice):</strong>
+        এই টুলটি শুধুমাত্র নেটওয়ার্ক ডায়াগনস্টিকস, সিকিউরিটি টেস্টিং এবং নিজের কানেকশন যাচাইয়ের জন্য তৈরি। অনুমতি ছাড়া কারও ব্যক্তিগত তথ্য সংগ্রহ, ট্র্যাকিং বা ক্ষতিকর কাজে ব্যবহার করা আইনত দণ্ডনীয়। (গোপনীয়তার স্বার্থে পাবলিক IP থেকে ব্যক্তিগত মোবাইল নম্বর প্রকাশ করা সম্ভব নয়)।
+    </div>
+
+    <div class="header">
+        <div>
+            <h1>🛡️ Pro IP, DNS, WHOIS & Live Map Console</h1>
+            <p>Bug-Free Auto IP Monitor • Accurate IPv4/IPv6/Domain Detector • Live Interactive Map</p>
+        </div>
+        <div class="status-group">
+            <div class="badge badge-ping" id="pingBadge">⚡ Ping: -- ms</div>
+            <div class="badge"><div class="dot"></div><span id="modeBadge">Live Auto-Sync</span></div>
+        </div>
+    </div>
+
+    <div class="toolbar">
+        <input type="text" id="targetInput" placeholder="IPv4, IPv6 অথবা Domain লিখুন (যেমন: 8.8.8.8, 2001:4860:4860::8888, google.com)" onkeydown="if(event.key==='Enter') runLookup()">
+        <button class="btn" onclick="runLookup()">🔍 Lookup</button>
+        <button class="btn btn-dark" onclick="backToMyLiveIP()">🏠 My Live IP</button>
+        <button class="btn btn-gps" onclick="toggleLiveGPS()">📍 Live GPS</button>
+    </div>
+
+    <div id="loader" class="loader">লাইভ নেটওয়ার্ক ও লোকেশন তথ্য লোড হচ্ছে...</div>
+
+    <div id="content" style="display: none;">
+        <div class="hero">
+            <div class="hero-sub" id="heroLabel">Your Current Public IP Address</div>
+            <div class="hero-ip" id="ipDisplay">---.---.---.---</div>
+            <div class="pills">
+                <span class="pill safe" id="netClassPill">Network: Checking...</span>
+                <span class="pill" id="sourcePill">Source: IP Geolocation</span>
+                <span class="pill" id="timePill">Last Sync: -</span>
+            </div>
+            <div style="display:flex; justify-content:center; gap:10px; flex-wrap:wrap;">
+                <button class="btn" onclick="copyIP()">📋 Copy IP</button>
+                <button class="btn btn-dark" onclick="refreshCurrent()">🔄 Refresh</button>
+                <button class="btn btn-dark" onclick="exportJSON()">⬇️ Export JSON</button>
+            </div>
+        </div>
+
+        <div class="sec-title"><span>📍 Location & Interactive Map</span></div>
+        <div class="grid">
+            <div class="card"><span>Country (দেশ)</span><strong id="country">-</strong></div>
+            <div class="card"><span>Region (অঞ্চল)</span><strong id="region">-</strong></div>
+            <div class="card"><span>City (শহর)</span><strong id="city">-</strong></div>
+            <div class="card"><span>Postal / ZIP</span><strong id="postal">-</strong></div>
+            <div class="card"><span>Coordinates (Lat, Lon)</span><strong id="coords">-</strong></div>
+            <div class="card"><span>Precision / GPS Telemetry</span><strong id="precision">IP Approximate</strong></div>
+        </div>
+        <div id="map"></div>
+
+        <div class="sec-title"><span>🌐 WHOIS, ISP & Network Details</span></div>
+        <div class="grid">
+            <div class="card"><span>ISP (ইন্টারনেট প্রোভাইডার)</span><strong id="isp">-</strong></div>
+            <div class="card"><span>Organization</span><strong id="org">-</strong></div>
+            <div class="card"><span>ASN</span><strong id="asn">-</strong></div>
+            <div class="card"><span>IP Version</span><strong id="ipVer">-</strong></div>
+            <div class="card"><span>Timezone</span><strong id="tz">-</strong></div>
+            <div class="card"><span>Abuse / Registry Note</span><strong id="abuse">-</strong></div>
+        </div>
+
+        <div class="sec-title" id="dnsHeading" style="display:none;"><span>🧬 DNS Records</span></div>
+        <div class="log-box" id="dnsRecords" style="display:none;"></div>
+
+        <div class="sec-title"><span>💻 Device & Browser Audit</span></div>
+        <div class="grid">
+            <div class="card"><span>OS & Platform</span><strong id="devOS">-</strong></div>
+            <div class="card"><span>Browser & Lang</span><strong id="devBrowser">-</strong></div>
+            <div class="card"><span>Screen</span><strong id="devScreen">-</strong></div>
+            <div class="card"><span>CPU & Memory</span><strong id="devSpec">-</strong></div>
+            <div class="card"><span>Connection</span><strong id="devConn">-</strong></div>
+            <div class="card"><span>State</span><strong id="devState">-</strong></div>
+        </div>
+
+        <div class="sec-title"><span>🕒 IP Change Log (এই সেশন)</span></div>
+        <div class="log-box" id="ipLogs">
+            <div class="log-row"><span>এখনও কোনো IP লগ যুক্ত হয়নি</span><span>-</span></div>
+        </div>
+    </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+    let mode = "live";
+    let lastKnownLiveIP = "";
+    let activeController = null;
+    let gpsWatchId = null;
+    let mapInstance = null;
+    let mapMarker = null;
+    let latestData = null;
+    let ipHistoryList = [];
+
+    const ipv4Regex = /^(25[0-5]|2[0-4]\d|[01]?\d\d?)\.(25[0-5]|2[0-4]\d|[01]?\d\d?)\.(25[0-5]|2[0-4]\d|[01]?\d\d?)\.(25[0-5]|2[0-4]\d|[01]?\d\d?)$/;
+    const ipv6Regex = /^([0-9a-fA-F]{0,4}:){2,7}[0-9a-fA-F]{0,4}$/;
+
+    function notify(msg) {
+        const el = document.getElementById('toast');
+        el.innerText = msg;
+        el.style.display = 'block';
+        clearTimeout(el._timer);
+        el._timer = setTimeout(() => { el.style.display = 'none'; }, 3000);
+    }
+
+    function showError(msg) {
+        const loader = document.getElementById('loader');
+        loader.className = "loader error-box";
+        loader.innerText = msg;
+        loader.style.display = 'block';
+        document.getElementById('content').style.display = 'none';
+    }
+
+    function drawMap(lat, lon, zoom = 13, label = "Location") {
+        if (typeof lat !== "number" || typeof lon !== "number" || isNaN(lat) || isNaN(lon)) return;
+
+        if (!mapInstance) {
+            mapInstance = L.map('map').setView([lat, lon], zoom);
+            L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                maxZoom: 19,
+                attribution: '&copy; OpenStreetMap'
+            }).addTo(mapInstance);
+            mapMarker = L.marker([lat, lon]).addTo(mapInstance).bindPopup(label).openPopup();
+        } else {
+            mapInstance.setView([lat, lon], zoom);
+            mapMarker.setLatLng([lat, lon]).setPopupContent(label).openPopup();
+        }
+        setTimeout(() => mapInstance.invalidateSize(), 150);
+    }
+
+    async function checkPing() {
+        const t0 = performance.now();
+        try {
+            await fetch(`https://1.1.1.1/cdn-cgi/trace?_=${Date.now()}`, { mode: 'no-cors', cache: 'no-store' });
+            const ms = Math.round(performance.now() - t0);
+            document.getElementById('pingBadge').innerText = `⚡ Ping: ${ms} ms`;
+        } catch {
+            document.getElementById('pingBadge').innerText = `⚡ Ping: -- ms`;
+        }
+    }
+
+    function loadDeviceInfo() {
+        const ua = navigator.userAgent;
+        let br = "Browser";
+        if (ua.includes("Edg/")) br = "Edge";
+        else if (ua.includes("OPR/") || ua.includes("Opera")) br = "Opera";
+        else if (ua.includes("Chrome/")) br = "Chrome";
+        else if (ua.includes("Firefox/")) br = "Firefox";
+        else if (ua.includes("Safari/") && !ua.includes("Chrome")) br = "Safari";
+
+        document.getElementById('devOS').innerText = navigator.platform || "N/A";
+        document.getElementById('devBrowser').innerText = `${br} (${navigator.language || 'en'})`;
+        document.getElementById('devScreen').innerText = `${screen.width}×${screen.height}`;
+        document.getElementById('devSpec').innerText = `${navigator.hardwareConcurrency || '?'} Cores / ${navigator.deviceMemory || '?'} GB`;
+
+        const c = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
+        document.getElementById('devConn').innerText = c ? `${c.effectiveType || 'net'} (${c.downlink || '?'} Mbps)` : "Standard";
+        document.getElementById('devState').innerText = `${navigator.onLine ? 'Online' : 'Offline'} | Cookies: ${navigator.cookieEnabled ? 'Yes' : 'No'}`;
+    }
+
+    async function fetchDNS(domain, signal) {
+        const clean = domain.replace(/^https?:\/\//, '').split('/')[0].split(':')[0].trim().toLowerCase();
+        const qTypes = ['A', 'AAAA', 'MX', 'NS'];
+        let rows = "";
+        let ipv4 = null;
+        let ipv6 = null;
+
+        for (const t of qTypes) {
+            try {
+                const res = await fetch(`https://dns.google/resolve?name=${encodeURIComponent(clean)}&type=${t}`, { signal, cache: 'no-store' });
+                const json = await res.json();
+                if (Array.isArray(json.Answer) && json.Answer.length) {
+                    json.Answer.forEach(item => {
+                        if (t === 'A' && !ipv4 && ipv4Regex.test(item.data)) ipv4 = item.data;
+                        if (t === 'AAAA' && !ipv6 && ipv6Regex.test(item.data)) ipv6 = item.data;
+                        rows += `<div class="log-row"><span><strong>[${t}]</strong> ${item.data}</span><span>TTL ${item.TTL}s</span></div>`;
+                    });
+                }
+            } catch (e) {
+                if (e.name === 'AbortError') throw e;
+            }
+        }
+
+        const dnsSec = document.getElementById('dnsHeading');
+        const dnsBox = document.getElementById('dnsRecords');
+        if (rows) {
+            dnsSec.style.display = 'flex';
+            dnsBox.style.display = 'block';
+            dnsBox.innerHTML = rows;
+        } else {
+            dnsSec.style.display = 'none';
+            dnsBox.style.display = 'none';
+        }
+        return ipv4 || ipv6;
+    }
+
+    async function queryIPIntelligence(ipOrEmpty, signal) {
+        const q = ipOrEmpty ? `/${encodeURIComponent(ipOrEmpty)}` : "";
+        const ts = `?_=${Date.now()}`;
+
+        try {
+            const r1 = await fetch(`https://ipwho.is${q}${ts}`, { signal, cache: 'no-store' });
+            const d1 = await r1.json();
+            if (d1 && d1.success && d1.ip) {
+                const orgText = d1.connection?.org || d1.connection?.isp || "";
+                const isCloud = /amazon|aws|google|microsoft|azure|digitalocean|ovh|hetzner|cloudflare|linode|vultr|oracle|alibaba|leaseweb|choopa|m247/i.test(orgText);
+                return {
+                    ip: d1.ip,
+                    version: d1.type || (d1.ip.includes(":") ? "IPv6" : "IPv4"),
+                    isCloud,
+                    country: d1.country ? `${d1.country} (${d1.country_code || ""})` : "N/A",
+                    region: d1.region || "N/A",
+                    city: d1.city || "N/A",
+                    postal: d1.postal || "N/A",
+                    lat: Number(d1.latitude),
+                    lon: Number(d1.longitude),
+                    isp: d1.connection?.isp || "N/A",
+                    org: d1.connection?.org || d1.connection?.domain || "N/A",
+                    asn: d1.connection?.asn ? `AS${d1.connection.asn}` : "N/A",
+                    tz: d1.timezone?.id ? `${d1.timezone.id} (UTC ${d1.timezone.utc || ""})` : "N/A",
+                    abuse: d1.connection?.domain ? `abuse@${d1.connection.domain}` : "Regional RIR Registry"
+                };
+            }
+        } catch (e) {
+            if (e.name === 'AbortError') throw e;
+        }
+
+        try {
+            const path2 = ipOrEmpty ? `https://ipapi.co/${encodeURIComponent(ipOrEmpty)}/json/` : `https://ipapi.co/json/`;
+            const r2 = await fetch(path2, { signal, cache: 'no-store' });
+            const d2 = await r2.json();
+            if (d2 && d2.ip && !d2.error) {
+                return {
+                    ip: d2.ip,
+                    version: d2.version || (d2.ip.includes(":") ? "IPv6" : "IPv4"),
+                    isCloud: false,
+                    country: d2.country_name ? `${d2.country_name} (${d2.country_code || ""})` : "N/A",
+                    region: d2.region || "N/A",
+                    city: d2.city || "N/A",
+                    postal: d2.postal || "N/A",
+                    lat: Number(d2.latitude),
+                    lon: Number(d2.longitude),
+                    isp: d2.org || "N/A",
+                    org: d2.org || "N/A",
+                    asn: d2.asn || "N/A",
+                    tz: d2.timezone ? `${d2.timezone} (${d2.utc_offset || ""})` : "N/A",
+                    abuse: "ASN Registry Abuse Contact"
+                };
+            }
+        } catch (e) {
+            if (e.name === 'AbortError') throw e;
+        }
+
+        throw new Error("All IP intelligence providers failed or rate-limited");
+    }
+
+    function appendLog(ip, city, country) {
+        const timeNow = new Date().toLocaleTimeString();
+        ipHistoryList.unshift({ ip, place: `${city}, ${country}`, time: timeNow });
+        if (ipHistoryList.length > 25) ipHistoryList.pop();
+
+        document.getElementById('ipLogs').innerHTML = ipHistoryList.map(entry =>
+            `<div class="log-row"><span><strong>${entry.ip}</strong> — ${entry.place}</span><span>${entry.time}</span></div>`
+        ).join('');
+    }
+
+    function renderView(data, isBackground = false) {
+        latestData = data;
+        document.getElementById('ipDisplay').innerText = data.ip;
+        document.getElementById('country').innerText = data.country;
+        document.getElementById('region').innerText = data.region;
+        document.getElementById('city').innerText = data.city;
+        document.getElementById('postal').innerText = data.postal;
+        document.getElementById('coords').innerText = `${data.lat}, ${data.lon}`;
+        document.getElementById('isp').innerText = data.isp;
+        document.getElementById('org').innerText = data.org;
+        document.getElementById('asn').innerText = data.asn;
+        document.getElementById('ipVer').innerText = data.version;
+        document.getElementById('tz').innerText = data.tz;
+        document.getElementById('abuse').innerText = data.abuse;
+        document.getElementById('timePill').innerText = `Last Sync: ${new Date().toLocaleTimeString()}`;
+
+        const pill = document.getElementById('netClassPill');
+        if (data.isCloud) {
+            pill.className = "pill warn";
+            pill.innerText = "Network: Cloud / VPN / Hosting";
+        } else {
+            pill.className = "pill safe";
+            pill.innerText = "Network: Standard ISP / Residential";
+        }
+
+        document.getElementById('loader').style.display = 'none';
+        document.getElementById('content').style.display = 'block';
+
+        if (!gpsWatchId) {
+            document.getElementById('sourcePill').innerText = "Source: IP Geolocation";
+            document.getElementById('precision').innerText = "IP Approximate";
+            drawMap(data.lat, data.lon, 13, `${data.ip} (${data.city})`);
+        }
+
+        if (mode === "live") {
+            if (lastKnownLiveIP && lastKnownLiveIP !== data.ip) {
+                appendLog(data.ip, data.city, data.country);
+                if (isBackground) notify(`নতুন IP শনাক্ত হয়েছে: ${data.ip}`);
+            } else if (!lastKnownLiveIP) {
+                appendLog(data.ip, data.city, data.country);
+            }
+            lastKnownLiveIP = data.ip;
+        }
+    }
+
+    async function syncLiveIP(isBackground = false) {
+        if (mode !== "live") return;
+        checkPing();
+
+        if (activeController) activeController.abort();
+        activeController = new AbortController();
+
+        try {
+            const info = await queryIPIntelligence("", activeController.signal);
+            if (!isBackground || info.ip !== lastKnownLiveIP) {
+                renderView(info, isBackground);
+            } else {
+                document.getElementById('timePill').innerText = `Last Sync: ${new Date().toLocaleTimeString()}`;
+            }
+        } catch (err) {
+            if (err.name === 'AbortError') return;
+            if (!isBackground) {
+                showError("তথ্য লোড করা যায়নি। AdBlocker বা নেটওয়ার্ক কানেকশন চেক করুন।");
+            }
+        }
+    }
+
+    async function runLookup() {
+        const raw = document.getElementById('targetInput').value.trim();
+        if (!raw) {
+            notify("অনুগ্রহ করে একটি বৈধ IP বা Domain লিখুন।");
+            return;
+        }
+
+        mode = "lookup";
+        stopGPSIfRunning();
+        document.getElementById('modeBadge').innerText = "Lookup Mode";
+        document.getElementById('heroLabel').innerText = `Lookup Result: ${raw}`;
+        document.getElementById('loader').className = "loader";
+        document.getElementById('loader').innerText = `${raw} এর তথ্য খোঁজা হচ্ছে...`;
+        document.getElementById('loader').style.display = 'block';
+        document.getElementById('content').style.display = 'none';
+
+        if (activeController) activeController.abort();
+        activeController = new AbortController();
+
+        try {
+            let targetIP = raw;
+            if (ipv4Regex.test(raw) || ipv6Regex.test(raw)) {
+                document.getElementById('dnsHeading').style.display = 'none';
+                document.getElementById('dnsRecords').style.display = 'none';
+            } else {
+                const resolved = await fetchDNS(raw, activeController.signal);
+                if (!resolved) throw new Error("Domain A/AAAA record not found");
+                targetIP = resolved;
+            }
+
+            const info = await queryIPIntelligence(targetIP, activeController.signal);
+            renderView(info, false);
+        } catch (err) {
+            if (err.name === 'AbortError') return;
+            showError("সঠিক IPv4/IPv6 অথবা Domain (যেমন: 8.8.8.8 বা google.com) দিন।");
+        }
+    }
+
+    function backToMyLiveIP() {
+        mode = "live";
+        stopGPSIfRunning();
+        document.getElementById('targetInput').value = "";
+        document.getElementById('dnsHeading').style.display = 'none';
+        document.getElementById('dnsRecords').style.display = 'none';
+        document.getElementById('modeBadge').innerText = "Live Auto-Sync";
+        document.getElementById('heroLabel').innerText = "Your Current Public IP Address";
+        document.getElementById('loader').className = "loader";
+        document.getElementById('loader').innerText = "আপনার লাইভ IP লোড হচ্ছে...";
+        document.getElementById('loader').style.display = 'block';
+        document.getElementById('content').style.display = 'none';
+        syncLiveIP(false);
+    }
+
+    function stopGPSIfRunning() {
+        if (gpsWatchId !== null && navigator.geolocation) {
+            navigator.geolocation.clearWatch(gpsWatchId);
+            gpsWatchId = null;
+        }
+    }
+
+    function toggleLiveGPS() {
+        if (!navigator.geolocation) {
+            notify("এই ব্রাউজারে Geolocation সমর্থিত নয়।");
+            return;
+        }
+        if (gpsWatchId !== null) {
+            stopGPSIfRunning();
+            notify("Live GPS বন্ধ করা হয়েছে। IP লোকেশনে ফিরে যাওয়া হচ্ছে।");
+            if (latestData) {
+                document.getElementById('sourcePill').innerText = "Source: IP Geolocation";
+                document.getElementById('precision').innerText = "IP Approximate";
+                drawMap(latestData.lat, latestData.lon, 13, latestData.ip);
+            }
+            return;
+        }
+
+        notify("Live GPS অনুমতির জন্য অনুরোধ পাঠানো হয়েছে...");
+        gpsWatchId = navigator.geolocation.watchPosition(
+            (pos) => {
+                const { latitude, longitude, accuracy, speed } = pos.coords;
+                document.getElementById('coords').innerText = `${latitude.toFixed(6)}, ${longitude.toFixed(6)}`;
+                const spd = typeof speed === "number" && !isNaN(speed) ? `${(speed * 3.6).toFixed(1)} km/h` : "0 km/h";
+                document.getElementById('precision').innerText = `±${Math.round(accuracy)}m GPS | ${spd}`;
+                document.getElementById('sourcePill').innerText = "Source: Live Device GPS";
+                drawMap(latitude, longitude, 16, "Live GPS Position");
+            },
+            (err) => {
+                stopGPSIfRunning();
+                notify(err.code === 1 ? "GPS অনুমতি দেওয়া হয়নি।" : "GPS সিগন্যাল পাওয়া যায়নি।");
+            },
+            { enableHighAccuracy: true, maximumAge: 4000, timeout: 10000 }
+        );
+    }
+
+    function refreshCurrent() {
+        notify("রিফ্রেশ করা হচ্ছে...");
+        if (mode === "lookup") runLookup();
+        else syncLiveIP(false);
+    }
+
+    function copyIP() {
+        const ip = document.getElementById('ipDisplay').innerText;
+        if (!ip || ip.includes("---")) return;
+        navigator.clipboard?.writeText(ip);
+        notify("IP কপি করা হয়েছে!");
+    }
+
+    function exportJSON() {
+        if (!latestData) return;
+        const payload = {
+            exportedAt: new Date().toISOString(),
+            mode,
+            lookup: latestData,
+            sessionHistory: ipHistoryList
+        };
+        const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = `ip-report-${latestData.ip}.json`;
+        a.click();
+        URL.revokeObjectURL(url);
+        notify("JSON রিপোর্ট ডাউনলোড হয়েছে।");
+    }
+
+    window.addEventListener("DOMContentLoaded", () => {
+        loadDeviceInfo();
+        syncLiveIP(false);
+        setInterval(() => syncLiveIP(true), 8000);
+    });
+</script>
+
+</body>
+</html>
